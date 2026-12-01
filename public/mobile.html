@@ -43,8 +43,17 @@ textarea{flex:1;min-height:46px;max-height:120px;resize:none;background:#0a1a21;
   <h1>JARVIS</h1>
   <span id="net" class="badge">…</span>
   <button id="install" class="ghost" style="display:none;padding:6px 10px;font-size:13px">Install</button>
+  <button id="keyBtn" class="ghost" style="padding:6px 10px;font-size:13px">🔑</button>
 </header>
 
+<div id="keyPanel" style="display:none;padding:10px 12px;border-bottom:1px solid var(--line);background:#0a1a21">
+  <div style="font-size:12px;color:var(--dim);margin-bottom:6px">अपनी AI key यहाँ डालिए (Gemini/Groq). ये सिर्फ़ इस फ़ोन में रहेगी।</div>
+  <div style="display:flex;gap:8px">
+    <input id="keyInput" type="password" placeholder="AIza... / AQ... / gsk_..." style="flex:1;background:#0d1b20;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:10px">
+    <button id="keySave" class="primary">सेव</button>
+  </div>
+  <div id="keyState" style="font-size:12px;color:var(--dim);margin-top:6px"></div>
+</div>
 <main id="log"></main>
 
 <footer>
@@ -172,7 +181,7 @@ async function offlineBrain(text) {
   }
 
   // help
-  if (/\b(help|मदद|क्या कर)\b/.test(low)) {
+  if (/(help|मदद|क्या[- ]?क्या|क्या कर सकते|capabilit|tools?|टूल|काम कर सकते)/.test(low)) {
     return [
       'ऑफलाइन मैं ये कर सकता हूँ:',
       '• "फाइलें दिखाओ" — सारी फाइलों की सूची',
@@ -251,7 +260,10 @@ async function offlineBrain(text) {
 async function onlineBrain(text) {
   const r = await fetch('/api/agent/run', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      'x-gemini-key': localStorage.getItem('jarvis_key') || '',
+    },
     body: JSON.stringify({ task: text, approved: false, maxSteps: 6 }),
   });
   const raw = await r.text();
@@ -282,7 +294,12 @@ async function handle(text) {
     bubble(ans, 'bot');
     speak(ans);
   } catch (e) {
-    bubble('सर्वर से जवाब नहीं आया: ' + e.message + '\nऑफलाइन काम तब भी चलेंगे।', 'bot');
+    const m = String(e.message || '');
+    if (/no_model|401|429|quota|API key/i.test(m)) {
+      bubble('अभी AI model उपलब्ध नहीं है (key खत्म/गलत है)।\nऊपर 🔑 दबाकर अपनी key डाल दीजिए — फिर ये काम हो जाएगा।\n\nतब तक ऑफलाइन काम चालू हैं: "फाइलें दिखाओ", "फाइल बनाओ notes.txt: हैलो", "नोट सेव करो: …", "समय बताओ", और डिलीट से पहले पुष्टि।', 'bot');
+    } else {
+      bubble('सर्वर से जवाब नहीं आया: ' + m + '\nऑफलाइन काम तब भी चलेंगे।', 'bot');
+    }
   }
 }
 
@@ -345,6 +362,25 @@ $('install').onclick = async () => {
   await deferred.userChoice;
   deferred = null;
   $('install').style.display = 'none';
+};
+
+/* key panel */
+function renderKeyState() {
+  const k = localStorage.getItem('jarvis_key') || '';
+  $('keyState').textContent = k ? 'key सेव है (' + k.slice(0, 6) + '…)' : 'कोई key सेव नहीं';
+}
+$('keyBtn').onclick = () => {
+  const p = $('keyPanel');
+  p.style.display = p.style.display === 'none' ? '' : 'none';
+  renderKeyState();
+};
+$('keySave').onclick = () => {
+  const v = $('keyInput').value.trim();
+  if (v.length < 20) return alert('ये key जैसी नहीं लग रही।');
+  localStorage.setItem('jarvis_key', v);
+  $('keyInput').value = '';
+  renderKeyState();
+  bubble('key सेव हो गई। अब कमांड भेजिए।', 'bot');
 };
 
 /* boot */
