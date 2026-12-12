@@ -14,6 +14,16 @@ on:
       - 'package-lock.json'
       - 'android/**'
       - '.github/workflows/android.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'src/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 jobs:
