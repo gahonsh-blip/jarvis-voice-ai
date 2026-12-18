@@ -3,12 +3,17 @@ name: Android APK
 # Build the Android wrapper whenever app source, Capacitor configuration, or
 # npm dependency manifests/lockfiles change. Keep npm ci strict so CI never
 # silently falls back to a different dependency resolution.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
     paths:
       - 'public/**'
       - 'src/**'
+      - 'index.html'
+      - 'vite.config.ts'
       - 'capacitor.config.json'
       - 'package.json'
       - 'package-lock.json'
